@@ -1,0 +1,191 @@
+# F1 Cumulative Standings — Technical Handover Document
+
+This document provides everything a developer or maintainer needs to understand, run, test, update, and deploy the **F1 Cumulative Standings** web application.
+
+---
+
+## 1. Overview & Tech Stack
+
+**F1 Cumulative Standings** is a client-side Single-Page Application (SPA) that tracks Formula 1 Drivers' and Constructors' cumulative championship points after every race weekend (including both Grand Prix and Sprint points) from **1950 to 2026**.
+
+| Layer | Technology | Notes |
+| --- | --- | --- |
+| UI Framework | **React 19** + **TypeScript 5.8** | Strict mode enabled (`tsconfig.json`) |
+| Build Tool / Dev Server | **Vite 6** (`@vitejs/plugin-react`) | Fast HMR in dev; static bundle output in `dist/` |
+| Styling | **Plain CSS with CSS Custom Properties** (`src/index.css`) | Dark telemetry theme; responsive grid; zero CSS framework overhead |
+| Charts | **Custom Interactive SVG** (`src/components/CumulativeChart.tsx`) | `ResizeObserver`-driven; no third-party charting library |
+| Icons | **lucide-react** | Tree-shaken SVG icon set |
+| Data Source | **Jolpica F1 API** (`https://api.jolpi.ca/ergast/f1`) | Ergast-compatible open F1 API + static JSON snapshots for 2024–2026 |
+| Testing & Scripts | **Node built-in test runner + `tsx`** | Unit tests in `src/utils/cumulative.test.ts` |
+
+**Runtime Requirements:** Node.js 20+ (verified on Node v26.14.0 / npm 11.21.3).
+
+---
+
+## 2. Architecture & Data Flow
+
+```text
+User selects Season (e.g., 2026)
+        │
+        ▼
+src/services/f1Api.ts :: loadSeasonDataset(season)
+  1. In-memory Map cache (instant, session-only)
+  2. localStorage cache (TTL: 15 min current year, 30 days historical)
+  3. Pre-packed static JSON: public/data/season-{year}.json (2024–2026)
+  4. Live Jolpica F1 API (paginated schedule + GP results + Sprint results)
+        │
+        ▼
+src/utils/cumulative.ts :: buildSeasonDataset(...)
+  - Merges rounds split across paginated API responses
+  - Combines Grand Prix + Sprint points per weekend
+  - Attributes constructor points to the exact team driven in each round
+  - Computes cumulative totals, round-by-round ranks, rank deltas,
+    gap to leader, and official FIA countback tie-breaking
+        │
+        ▼
+src/App.tsx (holds selected season, active round index, view mode, pinned IDs)
+  ├── Header.tsx           (view tabs, season selector, status pill, Refresh)
+  ├── RoundScrubber.tsx    (timeline slider, round pills, Play/Pause replay)
+  ├── SummaryCards.tsx     (4 KPI cards for active round)
+  ├── CumulativeChart.tsx  (SVG progression / gap / per-weekend chart)
+  ├── StandingsTable.tsx   (searchable standings table after active round)
+  ├── WeekendBreakdown.tsx (GP / Sprint / Team haul breakdown for active round)
+  └── CumulativeMatrix.tsx (full season Driver/Constructor × Round grid)
+```
+
+### Key Architectural Details
+- **Zero Backend Required:** All data fetching, caching, and cumulative calculations run in the browser. The production output in `dist/` is 100% static files.
+- **Pagination Safety (`mergePaginatedRaces`):** The Jolpica/Ergast API caps responses at 100 result rows (`limit=100`). A single race round is frequently split across two consecutive pages. `mergePaginatedRaces()` merges `Results` and `SprintResults` by `round` number before any points are summed.
+- **Accurate Mid-Season Driver Swaps:** Every driver keeps all cumulative points across team switches, while each constructor is credited strictly with points earned by drivers racing under that constructor's ID during that specific round.
+- **Official FIA Countback Tie-Breaking:** Ties on cumulative points are resolved by comparing highest finish histograms (`1st` place finishes, then `2nd`, ..., down to `25th`).
+- **Fractional Points Support:** Historical half-point races (e.g., 2021 Belgian GP) are parsed with `parseFloat` and rounded cleanly to 2 decimal places (`round2`) to avoid IEEE-754 floating-point drift.
+
+---
+
+## 3. Project Directory Structure
+
+```text
+f1-cumulative-standings/
+├── index.html                        # Entry HTML + Inter / JetBrains Mono fonts
+├── package.json                      # Dependencies & npm scripts
+├── tsconfig.json                     # Browser TypeScript config (excludes *.test.ts)
+├── vite.config.ts                    # Vite config + /api/jolpica dev proxy fallback
+├── docs/
+│   ├── TECHNICAL_HANDOVER.md         # This document
+│   └── USER_MANUAL.md                # Non-technical end-user manual
+├── public/
+│   └── data/
+│       ├── season-2024.json          # Pre-packed official 2024 SeasonDataset (~298 KB raw)
+│       ├── season-2025.json          # Pre-packed official 2025 SeasonDataset (~275 KB raw)
+│       └── season-2026.json          # Pre-packed official 2026 SeasonDataset (~304 KB raw)
+├── scripts/
+│   └── snapshot-seasons.ts           # CLI script to regenerate public/data/season-*.json
+└── src/
+    ├── main.tsx                      # React root mount
+    ├── App.tsx                       # Top-level state, data loading, replay timer, keyboard nav
+    ├── index.css                     # Design tokens, layout, responsive styles
+    ├── vite-env.d.ts                 # Vite client env typings
+    ├── types/
+    │   └── f1.ts                     # TypeScript interfaces for API & processed dataset
+    ├── data/
+    │   └── teamColors.ts             # Constructor livery colors, GP 3-letter codes, formatters
+    ├── services/
+    │   └── f1Api.ts                  # Multi-tier caching, pre-packed loader, live Jolpica client
+    ├── utils/
+    │   ├── cumulative.ts             # Pure cumulative calculation & FIA ranking engine
+    │   └── cumulative.test.ts        # Unit tests for pagination merging & cumulative math
+    └── components/
+        ├── Header.tsx                # Top navigation, season switcher, status pill, Refresh
+        ├── RoundScrubber.tsx         # Interactive timeline, slider, round chips, replay controls
+        ├── SummaryCards.tsx          # Leader, P2 challenger, top haul, weekend winner KPIs
+        ├── CumulativeChart.tsx       # Responsive SVG line chart, crosshair tooltip, legend
+        ├── StandingsTable.tsx        # Sortable/searchable standings table with team bars
+        ├── WeekendBreakdown.tsx      # GP / Sprint / Teams tabs for the selected round
+        └── CumulativeMatrix.tsx      # Full season race-by-race cumulative & weekend grid
+```
+
+---
+
+## 4. Development, Build & Test Commands
+
+Run all commands from the project root (`/Users/shawn/MyAI/Google Antigravity/f1-cumulative-standings`):
+
+```bash
+# 1. Install dependencies (first-time setup or after package.json changes)
+npm install
+
+# 2. Start local development server (http://localhost:5173/)
+npm run dev
+
+# 3. Run unit tests for cumulative math & pagination merging
+npm test
+
+# 4. Type-check and build production static bundle into dist/
+npm run build
+
+# 5. Preview the production dist/ bundle locally (http://localhost:4173/)
+npm run preview
+
+# 6. Regenerate pre-packed official snapshots in public/data/ (requires internet)
+npm run snapshot
+```
+
+---
+
+## 5. Maintenance Playbooks
+
+### 5.1 Adding a New F1 Season (e.g., 2027)
+When a new Formula 1 season begins, update these files:
+1. **`src/App.tsx`**: Bump `LATEST_SEASON` (e.g., `const LATEST_SEASON = 2027;`).
+2. **`src/components/Header.tsx`**: Update `QUICK_SEASONS` array (e.g., `[2027, 2026, 2025, 2024, 2021]`).
+3. **`src/data/teamColors.ts`**:
+   - Add any new or rebranded constructor IDs to `CONSTRUCTOR_COLORS` (and name matchers inside `getConstructorColor`).
+   - Add any new Grand Prix names to `GP_CODE_MAP` for clean 3-letter circuit badges.
+4. **Once the new season finishes (optional pre-packing):**
+   - Add the year to `SEASONS` in `scripts/snapshot-seasons.ts`.
+   - Add the year to `PREPACKED_SEASONS` in `src/services/f1Api.ts`.
+   - Run `npm run snapshot` and rebuild (`npm run build`).
+
+### 5.2 Refreshing Pre-Packed Season Snapshots
+If FIA post-race penalties or corrections update a pre-packed season:
+```bash
+npm run snapshot
+npm run build
+```
+Verify the console summary printed by `scripts/snapshot-seasons.ts` (round count, WDC leader & points, WCC leader & points) before deploying.
+
+### 5.3 Handling Schema Changes & Client Cache Busting
+Client browsers store fetched live seasons in `localStorage` under keys prefixed by `CACHE_PREFIX` (`'f1_cum_v1_'`) in `src/services/f1Api.ts`.
+- If you add or rename fields on `SeasonDataset` in `src/types/f1.ts`, **increment `CACHE_PREFIX`** (e.g., `'f1_cum_v2_'`) and re-run `npm run snapshot` so existing users never read stale incompatible objects from `localStorage`.
+
+### 5.4 Dealing with Jolpica F1 API Changes or Rate Limits
+- **Base URLs:** Defined in `src/services/f1Api.ts` (`DIRECT_BASE = 'https://api.jolpi.ca/ergast/f1'`, `PROXY_BASE = '/api/jolpica'`).
+- **Rate Limits (HTTP 429):** `fetchJsonWithRetry()` automatically retries up to 3 times respecting `Retry-After` headers, and `fetchAllPages()` spaces paginated requests by `140 ms`. If Jolpica tightens rate limits, increase the sleep interval in `fetchAllPages()` or introduce a lightweight edge proxy/cache (see Section 6).
+- **CORS / User-Agent:** Jolpica permits direct browser CORS requests. In local dev, if direct requests ever fail, `f1Api.ts` falls back to Vite's `/api/jolpica` proxy (configured in `vite.config.ts`) which attaches an explicit `User-Agent` header.
+
+### 5.5 Adjusting Chart Styling & Layout
+- **Teammate line differentiation:** Controlled by `teammateIndex` in `src/utils/cumulative.ts` and mapped to `strokeDasharray` in `driversToChartSeries()` inside `src/components/CumulativeChart.tsx` (`0` = solid, `1` = dashed `6 3.5`, `2+` = dotted `2.5 3`).
+- **Right-edge label spacing:** Adjust `padRight` and `minSpacing` in `src/components/CumulativeChart.tsx` if long team names ever clip on narrow containers.
+
+---
+
+## 6. Deployment & Publishing Guide
+
+Running `npm run build` outputs a self-contained static site into `dist/` (including `dist/data/season-*.json`).
+
+| Host | Deployment Steps | Notes |
+| --- | --- | --- |
+| **Vercel** | Connect Git repo or run `npx vercel --prod` | Auto-detects Vite (`Build: npm run build`, `Output: dist`) |
+| **Netlify** | Drag-and-drop `dist/` folder in Netlify UI, or link Git repo | Zero config needed |
+| **Cloudflare Pages** | Link Git repo (`Build: npm run build`, `Output: dist`) | Unlimited bandwidth on free tier |
+| **GitHub Pages** | Set `base: '/<repo-name>/'` in `vite.config.ts`, then publish `dist/` | `f1Api.ts` uses `import.meta.env.BASE_URL`, so pre-packed JSON paths automatically respect subpaths |
+
+**Scaling Tip for Live Race Weekends:** If hundreds of concurrent users access an *ongoing* (non-prepacked) season simultaneously, consider placing a small serverless/edge caching proxy (e.g., Vercel Edge Function or Cloudflare Worker with 15-minute `Cache-Control: s-maxage=900`) in front of `https://api.jolpi.ca/ergast/f1` and pointing `DIRECT_BASE` to it.
+
+---
+
+## 7. Known Behaviors & Edge Cases
+
+- **Dev-mode `net::ERR_ABORTED` on initial load:** React 19 `<StrictMode>` intentionally mounts, aborts, and remounts `useEffect` in development mode. This cancels the first duplicate fetch cleanly via `AbortController` and does **not** happen in production builds (`dist/`).
+- **Pre-1958 Historical Seasons:** Formula 1 introduced the official World Constructors' Championship in 1958. For 1950–1957, the app still computes cumulative constructor totals directly from race results for continuity.
+- **No Results Yet for a Future Season:** If a newly selected season has `0` completed races, `App.tsx` displays a friendly empty/error state with quick buttons to jump to `2025` or `2024`.
