@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Layers, X } from 'lucide-react';
 import {
   ChartMetric,
@@ -117,12 +117,23 @@ export function CumulativeChart({
   compact = false,
 }: CumulativeChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(860);
+  const [width, setWidth] = useState(() =>
+    typeof window !== 'undefined' ? Math.max(280, Math.min(860, window.innerWidth - 56)) : 860
+  );
   const [metric, setMetric] = useState<ChartMetric>('cumulative');
   const [topLimit, setTopLimit] = useState<TopLimit>(compact ? 5 : 10);
   const [clipToRound, setClipToRound] = useState(false);
   const [hoveredRoundIdx, setHoveredRoundIdx] = useState<number | null>(null);
   const [hoveredSeriesId, setHoveredSeriesId] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const initial = Math.floor(el.getBoundingClientRect().width);
+    if (initial > 200) {
+      setWidth(initial);
+    }
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -154,9 +165,10 @@ export function CumulativeChart({
     return orderedSeries.slice(0, topLimit);
   }, [orderedSeries, pinnedIds, topLimit]);
 
-  const height = compact ? 330 : 410;
-  const padLeft = 50;
-  const padRight = compact ? 124 : 136;
+  const isNarrow = width < 520;
+  const height = compact ? 330 : isNarrow ? 340 : 410;
+  const padLeft = isNarrow ? 38 : 50;
+  const padRight = isNarrow ? 88 : compact ? 124 : 136;
   const padTop = 20;
   const padBottom = 42;
   const plotW = Math.max(120, width - padLeft - padRight);
@@ -379,7 +391,11 @@ export function CumulativeChart({
           height={height}
           role="img"
           aria-label={`${title} ${metric} line chart across ${races.length} race weekends`}
-          style={{ display: 'block', cursor: hoveredRoundIdx !== null ? 'pointer' : 'default' }}
+          style={{
+            display: 'block',
+            maxWidth: '100%',
+            cursor: hoveredRoundIdx !== null ? 'pointer' : 'default',
+          }}
           onMouseMove={handlePointerMove}
           onMouseLeave={() => setHoveredRoundIdx(null)}
           onClick={handleChartClick}

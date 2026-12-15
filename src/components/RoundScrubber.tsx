@@ -24,14 +24,19 @@ export function RoundScrubber({
   isPlaying,
   onTogglePlay,
 }: RoundScrubberProps) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
   const currentRace = races[selectedRoundIndex];
 
   useEffect(() => {
-    activeChipRef.current?.scrollIntoView({
+    const track = trackRef.current;
+    const chip = activeChipRef.current;
+    if (!track || !chip) return;
+    // Scroll ONLY the horizontal pill track — never the outer page viewport (fixes iOS shift)
+    const targetLeft = chip.offsetLeft - (track.clientWidth - chip.offsetWidth) / 2;
+    track.scrollTo({
+      left: Math.max(0, targetLeft),
       behavior: 'smooth',
-      inline: 'center',
-      block: 'nearest',
     });
   }, [selectedRoundIndex]);
 
@@ -118,7 +123,7 @@ export function RoundScrubber({
         </span>
       </div>
 
-      <div className="round-pills-track" role="listbox" aria-label="Race weekends">
+      <div className="round-pills-track" ref={trackRef} role="listbox" aria-label="Race weekends">
         {races.map((race, idx) => {
           const isActive = idx === selectedRoundIndex;
           const isPast = idx < selectedRoundIndex;
