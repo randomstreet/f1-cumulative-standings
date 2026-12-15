@@ -1,0 +1,16 @@
+# Dependencies (re-installed automatically by Cloudflare/Vercel)
+node_modules/
+
+# Build output (generated automatically during deployment)
+dist/
+*.tsbuildinfo
+
+# macOS & editor clutter
+.DS_Store
+.vscode/
+.idea/
+
+# Local env secrets
+.env
+.env.local
+.env.*.local
