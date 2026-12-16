@@ -12,7 +12,10 @@ interface HeaderProps {
   onRefresh: () => void;
 }
 
-const QUICK_SEASONS = [2026, 2025, 2024, 2023, 2021];
+function getQuickSeasons(latest: number): number[] {
+  const picks = [latest, latest - 1, latest - 2, latest - 3, 2021];
+  return Array.from(new Set(picks)).filter((y) => y >= 1950);
+}
 
 export function Header({
   season,
@@ -24,6 +27,7 @@ export function Header({
   loading,
   onRefresh,
 }: HeaderProps) {
+  const quickSeasons = getQuickSeasons(availableSeasons[0] ?? 2026);
   return (
     <header className="app-header">
       <div className="brand-group">
@@ -74,7 +78,7 @@ export function Header({
 
         <div className="season-select-wrap">
           <div className="segmented-group" aria-label="Quick season select">
-            {QUICK_SEASONS.map((yr) => (
+            {quickSeasons.map((yr) => (
               <button
                 key={yr}
                 type="button"

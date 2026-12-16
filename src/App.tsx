@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { ChampionshipView, SeasonDataset } from './types/f1';
 import { clearSeasonCache, loadSeasonDataset, LoadProgress } from './services/f1Api';
@@ -14,8 +14,9 @@ import { StandingsTable } from './components/StandingsTable';
 import { WeekendBreakdown } from './components/WeekendBreakdown';
 import { CumulativeMatrix } from './components/CumulativeMatrix';
 
-const LATEST_SEASON = 2026;
+const BASE_LATEST_SEASON = 2026;
 const FIRST_SEASON = 1950;
+const LATEST_SEASON = Math.max(BASE_LATEST_SEASON, new Date().getFullYear());
 
 export default function App() {
   const availableSeasons = useMemo(() => {
@@ -25,6 +26,7 @@ export default function App() {
   }, []);
 
   const [season, setSeason] = useState<number>(LATEST_SEASON);
+  const autoFallbackCheckedRef = useRef<boolean>(false);
   const [view, setView] = useState<ChampionshipView>('drivers');
   const [dataset, setDataset] = useState<SeasonDataset | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -101,9 +103,22 @@ export default function App() {
         if (!active) return;
 
         if (data.completedRounds === 0) {
+          // During off-season (e.g., Jan–Feb before Round 1), seamlessly fall back
+          // to the previous completed season on initial load.
+          if (
+            !autoFallbackCheckedRef.current &&
+            season === LATEST_SEASON &&
+            season > BASE_LATEST_SEASON
+          ) {
+            autoFallbackCheckedRef.current = true;
+            setSeason(season - 1);
+            return;
+          }
+          autoFallbackCheckedRef.current = true;
           setDataset(null);
           setError(`No completed Grand Prix results are available yet for the ${season} season.`);
         } else {
+          autoFallbackCheckedRef.current = true;
           setDataset(data);
           setSelectedRoundIndex(data.completedRounds - 1);
           setPinnedDriverIds(new Set());
@@ -111,6 +126,16 @@ export default function App() {
         }
       } catch (err) {
         if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        if (
+          !autoFallbackCheckedRef.current &&
+          season === LATEST_SEASON &&
+          season > BASE_LATEST_SEASON
+        ) {
+          autoFallbackCheckedRef.current = true;
+          setSeason(season - 1);
+          return;
+        }
+        autoFallbackCheckedRef.current = true;
         setError(
           err instanceof Error
             ? err.message

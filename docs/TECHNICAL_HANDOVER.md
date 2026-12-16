@@ -134,14 +134,14 @@ npm run snapshot
 
 ## 5. Maintenance Playbooks
 
-### 5.1 Adding a New F1 Season (e.g., 2027)
-When a new Formula 1 season begins, update these files:
-1. **`src/App.tsx`**: Bump `LATEST_SEASON` (e.g., `const LATEST_SEASON = 2027;`).
-2. **`src/components/Header.tsx`**: Update `QUICK_SEASONS` array (e.g., `[2027, 2026, 2025, 2024, 2021]`).
-3. **`src/data/teamColors.ts`**:
-   - Add any new or rebranded constructor IDs to `CONSTRUCTOR_COLORS` (and name matchers inside `getConstructorColor`).
-   - Add any new Grand Prix names to `GP_CODE_MAP` for clean 3-letter circuit badges.
-4. **Once the new season finishes (optional pre-packing):**
+### 5.1 Future F1 Seasons (2027 and Beyond)
+Future seasons are detected **automatically** using `Math.max(2026, new Date().getFullYear())` in `src/App.tsx` and dynamic quick-season buttons in `src/components/Header.tsx`. During the off-season (before Round 1 finishes), the app silently falls back to the previous completed season on initial load, and automatically switches to the new live season as soon as Round 1 results are published by Jolpica.
+
+Optional annual polish:
+1. **`src/data/teamColors.ts`**:
+   - Add any brand-new or rebranded constructor IDs to `CONSTRUCTOR_COLORS` (and name matchers inside `getConstructorColor`).
+   - Add any brand-new Grand Prix names to `GP_CODE_MAP` for clean 3-letter circuit badges.
+2. **Once the season finishes (optional instant pre-packing):**
    - Add the year to `SEASONS` in `scripts/snapshot-seasons.ts`.
    - Add the year to `PREPACKED_SEASONS` in `src/services/f1Api.ts`.
    - Run `npm run snapshot` and rebuild (`npm run build`).

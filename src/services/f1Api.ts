@@ -229,7 +229,7 @@ export async function loadSeasonDataset(
   );
 
   let sprintResults: JolpicaRace[] = [];
-  if (season >= 2021) {
+  if (season >= 2021 && raceResults.length > 0) {
     await sleep(120);
     sprintResults = await fetchAllPages(
       `/${season}/sprint.json`,
