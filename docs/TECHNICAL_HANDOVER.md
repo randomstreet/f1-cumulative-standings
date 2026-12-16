@@ -66,10 +66,12 @@ src/App.tsx (holds selected season, active round index, view mode, pinned IDs)
 
 ```text
 f1-cumulative-standings/
+├── .gitignore                        # Excludes node_modules/, dist/, *.tsbuildinfo, .DS_Store
 ├── index.html                        # Entry HTML + Inter / JetBrains Mono fonts
 ├── package.json                      # Dependencies & npm scripts
 ├── tsconfig.json                     # Browser TypeScript config (excludes *.test.ts)
 ├── vite.config.ts                    # Vite config + /api/jolpica dev proxy fallback
+├── wrangler.jsonc                    # Cloudflare Workers Static Assets deployment config
 ├── docs/
 │   ├── TECHNICAL_HANDOVER.md         # This document
 │   └── USER_MANUAL.md                # Non-technical end-user manual
@@ -189,3 +191,27 @@ Running `npm run build` outputs a self-contained static site into `dist/` (inclu
 - **Dev-mode `net::ERR_ABORTED` on initial load:** React 19 `<StrictMode>` intentionally mounts, aborts, and remounts `useEffect` in development mode. This cancels the first duplicate fetch cleanly via `AbortController` and does **not** happen in production builds (`dist/`).
 - **Pre-1958 Historical Seasons:** Formula 1 introduced the official World Constructors' Championship in 1958. For 1950–1957, the app still computes cumulative constructor totals directly from race results for continuity.
 - **No Results Yet for a Future Season:** If a newly selected season has `0` completed races, `App.tsx` displays a friendly empty/error state with quick buttons to jump to `2025` or `2024`.
+
+---
+
+## Appendix A: Revision History & Post-v1.0 Supplement
+
+This supplement tracks all notable code, infrastructure, and documentation updates made since the initial v1.0 release, together with current live production URLs.
+
+### Live Production Endpoints (Auto-Deployed from `main`)
+- **GitHub Repository:** `randomstreet/f1-cumulative-standings` (branch: `main`)
+- **Cloudflare Workers:** `https://f1-cumulative-standings.pangshawn.workers.dev`
+- **Vercel (Default):** `https://f1-cumulative-standings.vercel.app`
+- **Vercel (Custom Domain via Cloudflare DNS CNAME):** `https://vercelf1.lifebox.cc`
+
+### Chronological Change Log
+
+| Date | Version / Commit | Summary of Changes |
+| --- | --- | --- |
+| **2026-12-13** | **v1.0** *(Initial Build)* | Built the core F1 Cumulative Standings web app (React 19, TypeScript 5.8, Vite 6), custom SVG cumulative/gap/per-weekend charts, round scrubber with season replay, standings table, weekend breakdown, race-by-race score grid, FIA countback engine, and unit tests. Switched `f1Api.ts` to query direct Jolpica CORS first and added right-edge & X-axis badge clearance on charts. |
+| **2026-12-14** | **v1.1** *(Pre-Packed Snapshots & Docs)* | Added `scripts/snapshot-seasons.ts` and bundled official `2024`, `2025`, and `2026` snapshots under `public/data/season-*.json` for sub-second first-visit loads (`Instant Snapshot` status badge). Widened compact chart right margins so long team names never clip. Authored Technical Handover and User Manual (`.md` + `.pdf`) and relocated project to `/Users/shawn/MyAI/Google Antigravity/f1-cumulative-standings`. |
+| **2026-12-15** | `373bbfb` | Added `.gitignore` and removed accidentally tracked `node_modules/`, `dist/`, `tsconfig.tsbuildinfo`, and `.DS_Store` files from Git index (reducing tracked files from 6,193 to 31 clean files). |
+| **2026-12-15** | `066ed3c` | Added `wrangler.jsonc` (`assets.directory = "./dist"`, SPA `not_found_handling`) for Cloudflare Workers Static Assets deployment. Connected GitHub repo to both **Cloudflare Workers** and **Vercel** for automatic continuous deployment on push. |
+| **2026-12-15** | `71404d7` | Fixed mobile iPhone Safari/Chrome horizontal page shift on load: replaced `scrollIntoView()` in `RoundScrubber.tsx` with pill-track-only `scrollTo()`, initialized `CumulativeChart.tsx` SVG width synchronously before first paint, and added `overflow-x: clip` + mobile flex wrapping in `src/index.css` (verified at `390×844`). |
+| **2026-12-16** | `97a49d6` | Implemented automatic future-season support (`2027+`): dynamically computes `LATEST_SEASON` and quick-year pills from current calendar year, adds silent off-season fallback to previous completed season before Round 1, and skips Sprint queries when 0 races are completed. Registered `lifebox.cc` on Cloudflare Registrar and mapped `vercelf1.lifebox.cc` to Vercel via DNS-only `CNAME`. |
+| **2026-12-17** | *Docs Update* | Added `.gitignore` and `wrangler.jsonc` to project tree and appended this Revision History supplement (Appendix A) to `TECHNICAL_HANDOVER.md` and `TECHNICAL_HANDOVER.pdf`. |
