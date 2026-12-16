@@ -1,12 +1,12 @@
 # F1 Cumulative Standings — User Manual
 
-Welcome to **F1 Cumulative Standings**! This guide explains every part of the screen in plain English — no technical background needed — so you know exactly where to click to explore any Formula 1 season race by race.
+Welcome to **F1 Cumulative Standings**! Open the app anytime on your phone or computer at **`https://f1tracker.lifebox.cc`** (no sign-in or download required). This guide explains every part of the screen in plain English — no technical background needed — so you know exactly where to click to explore any Formula 1 season race by race.
 
 ---
 
 ## 1. Quick Map of the Screen (Top to Bottom)
 
-1. **Top Header Bar:** Choose whether to view **Drivers**, **Constructors** (teams), or **Both**, switch between F1 seasons (1950–2026), and check or refresh the data.
+1. **Top Header Bar:** Choose whether to view **Drivers**, **Constructors** (teams), or **Both**, switch between F1 seasons (1950–present, automatically including 2027 and future seasons), and check or refresh the data.
 2. **Race Weekend Timeline:** Move forward or backward through each race of the season, or press **Replay Season** to watch the title fight unfold like an animation.
 3. **4 Summary Cards:** Instant snapshot of the championship leader, closest challenger, biggest scorer of the selected weekend, and the race winner.
 4. **Cumulative Progression Chart:** Interactive graph showing how points rise across the season.
@@ -25,7 +25,7 @@ In the **Top Header Bar**, directly under the **"F1 Cumulative Standings"** titl
 
 ### B. Picking a Different F1 Season
 Right next to the view buttons in the header:
-- Click a quick-year button (**`2026`**, **`2025`**, **`2024`**, **`2023`**, **`2021`**) for popular recent seasons.
+- Click a quick-year button for popular recent seasons (new seasons like **2027** appear automatically once Round 1 finishes).
 - Or click the **`Season ▾`** dropdown menu to explore **any F1 season back to 1950**.
 
 ### C. Checking Where the Data Came From & Refreshing
@@ -115,4 +115,4 @@ At the bottom of the page is a spreadsheet-style grid of every race weekend acro
 
 - **A past season (like 2021 or 1998) takes a few seconds to load:** That's normal the first time you open it — the app is pulling every race of that season from the live F1 database. Once it finishes, your browser saves a copy so switching back to it is instant.
 - **The page says it couldn't load a season:** Check your internet connection and click **`Retry`**. Because the live F1 database is a free public service, waiting a few seconds and retrying almost always fixes brief hiccups.
-- **On your Mac locally (`localhost:5173`), the page won't open after a restart:** The local preview program turns off when your computer restarts. Ask your developer/assistant to start it again (or publish it to a permanent web link).
+- **Latest race weekend scores haven't appeared yet:** Active seasons refresh automatically every 15 minutes — click **`↻ Refresh`** in the top header bar anytime to pull the freshest live results immediately once published.
