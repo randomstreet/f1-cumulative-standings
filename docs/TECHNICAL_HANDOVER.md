@@ -15,7 +15,7 @@ This document provides everything a developer or maintainer needs to understand,
 | Styling | **Plain CSS with CSS Custom Properties** (`src/index.css`) | Dark telemetry theme; responsive grid; zero CSS framework overhead |
 | Charts | **Custom Interactive SVG** (`src/components/CumulativeChart.tsx`) | `ResizeObserver`-driven; no third-party charting library |
 | Icons | **lucide-react** | Tree-shaken SVG icon set |
-| Data Source | **Jolpica F1 API** (`https://api.jolpi.ca/ergast/f1`) | Ergast-compatible open F1 API + static JSON snapshots for 2024–2026 |
+| Data Source | **Jolpica F1 API** (`https://api.jolpi.ca/ergast/f1`) | Ergast-compatible open F1 API (updates whenever a Sprint or Grand Prix finishes, typically once on Saturday/Sunday shortly after the race ends) + static JSON snapshots for 2024–2026 |
 | Testing & Scripts | **Node built-in test runner + `tsx`** | Unit tests in `src/utils/cumulative.test.ts` |
 
 **Runtime Requirements:** Node.js 20+ (verified on Node v26.14.0 / npm 11.21.3).
