@@ -108,6 +108,19 @@ export function SummaryCards({ dataset, selectedRoundIndex, view }: SummaryCards
         color: topDriverWeekend?.color ?? '#22c55e',
       };
 
+  const gpWinnerConstructor = race.gpWinnerConstructorId
+    ? dataset.constructors.find((c) => c.constructorId === race.gpWinnerConstructorId)
+    : undefined;
+  const sprintWinnerDriver = race.sprintWinnerId
+    ? dataset.drivers.find((d) => d.driverId === race.sprintWinnerId)
+    : undefined;
+  const sprintWinnerConstructorId =
+    sprintWinnerDriver?.rounds[selectedRoundIndex]?.constructorId ??
+    sprintWinnerDriver?.primaryConstructorId;
+  const sprintWinnerConstructor = sprintWinnerConstructorId
+    ? dataset.constructors.find((c) => c.constructorId === sprintWinnerConstructorId)
+    : undefined;
+
   return (
     <section className="kpi-grid" aria-label="Championship summary metrics">
       <div className="kpi-card">
@@ -156,16 +169,36 @@ export function SummaryCards({ dataset, selectedRoundIndex, view }: SummaryCards
       </div>
 
       <div className="kpi-card">
-        <div className="kpi-accent" style={{ background: 'var(--accent-red)' }} />
+        <div
+          className="kpi-accent"
+          style={{
+            background: isConstructorsPrimary
+              ? gpWinnerConstructor?.color ?? 'var(--accent-red)'
+              : 'var(--accent-red)',
+          }}
+        />
         <div className="kpi-label">
           <span>Weekend Winner · {race.shortName}</span>
-          <Flag size={13} color="#ff5c57" />
+          <Flag
+            size={13}
+            color={isConstructorsPrimary ? gpWinnerConstructor?.color ?? '#ff5c57' : '#ff5c57'}
+          />
         </div>
         <div className="kpi-value-row">
-          <span className="kpi-main">{race.gpWinnerName ?? '—'}</span>
+          <span className="kpi-main">
+            {isConstructorsPrimary
+              ? gpWinnerConstructor?.shortName ?? '—'
+              : race.gpWinnerName ?? '—'}
+          </span>
         </div>
         <div className="kpi-sub">
-          {race.hasSprint && race.sprintWinnerName ? (
+          {isConstructorsPrimary ? (
+            race.hasSprint && sprintWinnerConstructor ? (
+              <span>Sprint: {sprintWinnerConstructor.shortName}</span>
+            ) : (
+              <span>{race.circuitName}</span>
+            )
+          ) : race.hasSprint && race.sprintWinnerName ? (
             <span>Sprint: {race.sprintWinnerName}</span>
           ) : race.fastestLapDriverName ? (
             <span>
