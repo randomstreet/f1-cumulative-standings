@@ -66,6 +66,9 @@ src/App.tsx (holds selected season, active round index, view mode, pinned IDs)
 
 ```text
 f1-cumulative-standings/
+├── .github/
+│   └── workflows/
+│       └── deploy-pages.yml          # GitHub Actions auto-deploy to GitHub Pages
 ├── .gitignore                        # Excludes node_modules/, dist/, *.tsbuildinfo, .DS_Store
 ├── index.html                        # Entry HTML + Inter / JetBrains Mono fonts
 ├── package.json                      # Dependencies & npm scripts
@@ -180,7 +183,7 @@ Running `npm run build` outputs a self-contained static site into `dist/` (inclu
 | **Vercel** | Connect Git repo or run `npx vercel --prod` | Auto-detects Vite (`Build: npm run build`, `Output: dist`) |
 | **Netlify** | Drag-and-drop `dist/` folder in Netlify UI, or link Git repo | Zero config needed |
 | **Cloudflare Pages** | Link Git repo (`Build: npm run build`, `Output: dist`) | Unlimited bandwidth on free tier |
-| **GitHub Pages** | Set `base: '/<repo-name>/'` in `vite.config.ts`, then publish `dist/` | `f1Api.ts` uses `import.meta.env.BASE_URL`, so pre-packed JSON paths automatically respect subpaths |
+| **GitHub Pages** | Enable **Settings → Pages → Source: GitHub Actions** (repo must be Public on GitHub Free) | `.github/workflows/deploy-pages.yml` automatically sets `VITE_BASE_PATH=/<repo>/`; `vite.config.ts` defaults to `/` so Cloudflare & Vercel remain unaffected |
 
 **Scaling Tip for Live Race Weekends:** If hundreds of concurrent users access an *ongoing* (non-prepacked) season simultaneously, consider placing a small serverless/edge caching proxy (e.g., Vercel Edge Function or Cloudflare Worker with 15-minute `Cache-Control: s-maxage=900`) in front of `https://api.jolpi.ca/ergast/f1` and pointing `DIRECT_BASE` to it.
 
@@ -200,6 +203,7 @@ This supplement tracks all notable code, infrastructure, and documentation updat
 
 ### Live Production Endpoints (Auto-Deployed from `main`)
 - **GitHub Repository:** `randomstreet/f1-cumulative-standings` (branch: `main`)
+- **GitHub Pages:** `https://randomstreet.github.io/f1-cumulative-standings/`
 - **Cloudflare Workers:** `https://f1-cumulative-standings.pangshawn.workers.dev`
 - **Vercel (Default):** `https://f1-cumulative-standings.vercel.app`
 - **Custom Domains (via Cloudflare DNS):** `https://f1tracker.lifebox.cc` (primary user-facing URL) & `https://vercelf1.lifebox.cc`
@@ -216,3 +220,5 @@ This supplement tracks all notable code, infrastructure, and documentation updat
 | **2026-12-16** | `97a49d6` | Implemented automatic future-season support (`2027+`): dynamically computes `LATEST_SEASON` and quick-year pills from current calendar year, adds silent off-season fallback to previous completed season before Round 1, and skips Sprint queries when 0 races are completed. Registered `lifebox.cc` on Cloudflare Registrar and mapped `vercelf1.lifebox.cc` to Vercel via DNS-only `CNAME`. |
 | **2026-12-17** | `4422596`, `ade05d0` | Added `.gitignore` and `wrangler.jsonc` to project tree, appended this Revision History supplement (Appendix A) to `TECHNICAL_HANDOVER.md`/`.pdf`, and polished `USER_MANUAL.md`/`.pdf` for automatic `2027+` seasons with `https://f1tracker.lifebox.cc` as the sole URL. |
 | **2026-12-17** | `a9b5418` | Updated Card 4 (**Weekend Winner**) in `src/components/SummaryCards.tsx` so **Constructors** view displays the winning car's Constructor (with team accent stripe and circuit / Sprint winning constructor underneath, no driver names), while keeping **Drivers** and **Both** views unchanged. |
+| **2026-12-17** | `218a01f`, `1e60ce8`, `04b1428` | Updated Appendix A with `a9b5418`, refined 15-minute browser cache explanation in `USER_MANUAL.md`/`.pdf`, and added Jolpica race-weekend update cadence note to Page 1 of `TECHNICAL_HANDOVER.md`/`.pdf`. |
+| **2026-12-31** | *GitHub Pages* | Added dynamic `VITE_BASE_PATH` support in `vite.config.ts` and `.github/workflows/deploy-pages.yml` so GitHub Pages (`https://randomstreet.github.io/f1-cumulative-standings/`) deploys automatically on push alongside Cloudflare and Vercel without breaking root paths. |
